@@ -1,16 +1,16 @@
 // api/send.js
 export default async function handler(req, res) {
   try {
-    // Salud / diagnóstico rápido
+    // Salud: GET debe devolver 200 si la ruta existe
     if (req.method === 'GET') {
       return res.status(200).json({ ok: true, route: '/api/send', method: 'GET' });
     }
 
     if (req.method !== 'POST') {
-      return res.status(405).json({ error: 'Method not allowed' });
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
 
-    // Parseo robusto del body (a veces llega string)
+    // Parseo robusto: a veces llega string
     let data = req.body;
     if (!data || typeof data === 'string') {
       try { data = JSON.parse(req.body || '{}'); } catch { data = {}; }
@@ -19,7 +19,7 @@ export default async function handler(req, res) {
     const { to, template = 'hello_world', lang = 'en_US', params = [] } = data;
     if (!to) return res.status(400).json({ ok: false, error: 'Missing "to"' });
 
-    // Opcional: proteger con clave
+    // (Opcional) proteger con clave
     const wantKey = process.env.BRIDGE_KEY;
     if (wantKey) {
       const got = req.headers['x-bridge-key'];
@@ -57,11 +57,13 @@ export default async function handler(req, res) {
     });
 
     const raw = await r.text();
-    let json; try { json = JSON.parse(raw); } catch { json = { raw }; }
+    let json; try { json = JSON.parse(raw); } catch { json = { raw } };
 
     return res.status(r.status).json({ ok: r.ok, status: r.status, response: json });
   } catch (e) {
+    // Log interno (aparece en Functions → Logs)
     console.error('send.js error:', e);
     return res.status(500).json({ ok: false, error: e.message || String(e) });
   }
 }
+
